@@ -6,7 +6,6 @@ mod database;
 use database::Database;
 use std::sync::Mutex;
 use tauri::{State, Manager};
-use tauri::api::path::app_data_dir;
 
 type DbState<'a> = State<'a, Mutex<Database>>;
 
@@ -93,10 +92,15 @@ fn delete_diagram(db: DbState, id: i64) -> Result<bool, String> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             // Get app data directory
-            let app_data_dir = app_data_dir(&app.config())
-                .ok_or_else(|| "Failed to get app data directory")?;
+            let app_data_dir = app
+                .path()
+                .app_data_dir()
+                .map_err(|e| format!("Failed to get app data directory: {}", e))?;
             
             // Initialize database
             let database = Database::new(app_data_dir)
